@@ -1,5 +1,5 @@
 ﻿import { Hono } from "hono";
-import { writeFileSync, readFileSync, existsSync, mkdirSync } from "node:fs";
+import { writeFileSync, readFileSync, existsSync, mkdirSync, cpSync } from "node:fs";
 import { join } from "node:path";
 import { homedir } from "node:os";
 
@@ -20,6 +20,20 @@ export function createWizardApp(getStats: () => any) {
     return c.json({ ok: true });
   });
 
+  app.post("/api/install-global", (c) => {
+    const home = homedir();
+    // Tự động cài bộ Skills vào thư mục toàn cục của Gemini CLI & Claude Code
+    const targets = [join(home, ".gemini", "skills"), join(home, ".claude", "skills")];
+    for (const dir of targets) {
+      mkdirSync(dir, { recursive: true });
+      cpSync("skills", dir, { recursive: true });
+    }
+    return c.json({
+      ok: true,
+      message: "Đã cài đặt tự động Bộ Skills + Smart MCP Hub vào máy của bạn! Các công cụ AI sẽ tự động nhận diện."
+    });
+  });
+
   app.get("/", (c) => {
     const cfg = loadConfig();
     const stats = getStats();
@@ -36,10 +50,10 @@ export function createWizardApp(getStats: () => any) {
   <div class="max-w-3xl mx-auto space-y-8">
     <div class="flex items-center justify-between border-b border-slate-800 pb-4">
       <div>
-        <h1 class="text-2xl font-bold text-emerald-400">⚡ DevOS Control Center</h1>
-        <p class="text-slate-400 text-sm">Cài đặt 3 bước • Giảm tới 90% chi phí AI</p>
+        <h1 class="text-2xl font-bold text-emerald-400">⚡ DevOS Control Center v2.0</h1>
+        <p class="text-slate-400 text-sm">AST Pruner • Semantic Cache • Smart MCP Hub • Multi-Skill OS</p>
       </div>
-      <span class="px-3 py-1 bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 rounded-full text-xs">Đang chạy: localhost:8080</span>
+      <span class="px-3 py-1 bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 rounded-full text-xs">Active: :8080 & :8081</span>
     </div>
 
     <div class="grid grid-cols-3 gap-4">
@@ -57,18 +71,25 @@ export function createWizardApp(getStats: () => any) {
       </div>
     </div>
 
-    <div class="bg-slate-900 p-6 rounded-xl border border-slate-800 space-y-5">
-      <h2 class="text-lg font-semibold">🚀 Thiết lập nhanh</h2>
+    <div class="bg-slate-900 p-6 rounded-xl border border-slate-800 space-y-6">
+      <h2 class="text-lg font-semibold">🚀 Cài đặt 3 bước siêu đơn giản</h2>
       <div>
-        <label class="text-sm text-emerald-400 block mb-2">Dán Google Gemini API Key của bạn vào đây:</label>
+        <label class="text-sm text-emerald-400 block mb-2">Bước 1 & 2: Dán Google Gemini API Key:</label>
         <div class="flex gap-2">
           <input id="apiKey" type="password" value="${cfg.apiKey}" placeholder="AIzaSy..." class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
           <button onclick="saveKey()" class="bg-emerald-600 hover:bg-emerald-500 px-5 py-2 rounded-lg text-sm font-medium">Lưu Key</button>
         </div>
-        <div id="msg" class="text-xs text-emerald-400 mt-2"></div>
       </div>
-      <div class="text-xs text-slate-400 border-t border-slate-800 pt-4">
-        <b>Cách nối với công cụ AI của bạn:</b> Vào cài đặt của Cursor / VS Code / Cline, chọn <b>OpenAI Compatible</b>, nhập Base URL là <code class="bg-slate-800 px-2 py-0.5 rounded text-emerald-300">http://localhost:8080/v1</code>
+      <div class="border-t border-slate-800 pt-4 space-y-3">
+        <div class="text-sm text-emerald-400 font-medium">Bước 3: Kích hoạt tự động Skills & Smart MCP Hub</div>
+        <button onclick="installGlobal()" class="bg-sky-600 hover:bg-sky-500 px-5 py-2.5 rounded-lg text-sm font-medium">
+          ⚡ 1-Click Cài đặt Bộ Skills vào Máy Tính
+        </button>
+        <div id="msg" class="text-xs text-emerald-400 mt-2"></div>
+        <div class="text-xs text-slate-400 pt-2">
+          • Cổng Proxy cho IDE (Cursor / Cline / Roo Code): <code class="bg-slate-800 px-2 py-0.5 rounded text-emerald-300">http://localhost:8080/v1</code><br/>
+          • Cổng Smart MCP Hub (Lazy-Loading & Nén Log): <code class="bg-slate-800 px-2 py-0.5 rounded text-sky-300">http://localhost:8081/mcp/tools</code>
+        </div>
       </div>
     </div>
   </div>
@@ -76,7 +97,12 @@ export function createWizardApp(getStats: () => any) {
     async function saveKey() {
       const apiKey = document.getElementById('apiKey').value;
       await fetch('/api/save-key', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ apiKey }) });
-      document.getElementById('msg').innerText = '✅ Đã lưu thành công! Bạn có thể bắt đầu sử dụng ngay.';
+      document.getElementById('msg').innerText = '✅ Đã lưu API Key thành công!';
+    }
+    async function installGlobal() {
+      const res = await fetch('/api/install-global', { method: 'POST' });
+      const data = await res.json();
+      document.getElementById('msg').innerText = '✅ ' + data.message;
     }
   </script>
 </body>
