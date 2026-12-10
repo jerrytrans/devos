@@ -1,0 +1,4 @@
+node_modules/
+installers/*.exe
+*.db
+.env
